@@ -1,0 +1,12 @@
+<a xmlns:th="http://www.thymeleaf.org" class="tn-discovery-book" th:fragment="row(entry, position)"
+   th:classappend="${position != null ? 'tn-discovery-ranked' : ''}" th:href="${entry.novelUrl}">
+    <span class="tn-rank-number" th:if="${position != null}" th:text="${position}"></span>
+    <img class="tn-discovery-cover" loading="lazy" width="56" height="76" alt=""
+         th:src="${#strings.isEmpty(entry.image)} ? @{/static/mobile/img/default.jpg} : ${entry.image}"
+         th:attr="data-fallback=@{/static/mobile/img/default.jpg}" onerror="this.onerror=null; this.src=this.dataset.fallback;">
+    <div class="tn-discovery-copy">
+        <h3 th:text="${entry.name}"></h3>
+        <p class="tn-discovery-author" th:unless="${#strings.isEmpty(entry.author)}" th:text="${entry.author}"></p>
+        <p class="tn-discovery-summary" th:unless="${#strings.isEmpty(entry.intro)}" th:text="${@textUtil.summary(entry.intro)}"></p>
+    </div>
+</a>

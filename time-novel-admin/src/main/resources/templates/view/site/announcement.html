@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>公告管理 · Time Novel</title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/admin/css/site-content.css}">
+    <script defer th:src="@{/admin/js/site-content.js}"></script>
+</head>
+<body class="pear-container">
+<main class="site-admin" aria-labelledby="announcement-title">
+    <header class="site-admin-heading">
+        <h1 id="announcement-title">公告管理</h1>
+        <span class="site-admin-state" id="announcement-state" th:text="${announcement.published ? '已发布' : '未发布'}">未发布</span>
+    </header>
+    <form id="announcement-form" class="site-admin-editor" th:action="@{/announcement/save}" method="post">
+        <label for="notice-title">公告标题</label>
+        <input class="layui-input" id="notice-title" name="title" maxlength="60" required th:value="${announcement.title}">
+        <label for="notice-content">公告正文</label>
+        <textarea class="layui-textarea" id="notice-content" name="content" rows="7" maxlength="1000" required th:text="${announcement.content}"></textarea>
+        <div class="site-admin-actions">
+            <label class="site-admin-check"><input type="checkbox" name="published" th:checked="${announcement.published}"> 在书城首页发布</label>
+            <button class="pear-btn pear-btn-md pear-btn-primary" type="submit"><i class="layui-icon layui-icon-ok" aria-hidden="true"></i> 保存公告</button>
+        </div>
+        <p class="site-admin-feedback" role="status"></p>
+    </form>
+</main>
+</body>
+</html>

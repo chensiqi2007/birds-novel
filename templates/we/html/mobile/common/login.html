@@ -9,9 +9,9 @@
     <div th:fragment="login(hasClose)">
         <div id="loginView" class='weui-popup__container' >
             <div class="weui-popup__overlay"></div>
-            <div class="weui-popup__modal" style="background-color: white">
+            <div class="weui-popup__modal">
                 <div class="page-hd">
-                    <h1 class="page-hd-title" style="color: black; text-align: center; font-weight: bold;margin-bottom: 20px">
+                    <h1 class="page-hd-title" style="text-align: center; font-weight: bold; margin-bottom: 20px">
                         登录
                     </h1>
 <!--                    <p class="page-hd-desc">111111</p>-->
@@ -34,12 +34,12 @@
                         </div>
                     </div>
                 </div>
-               <div style="padding: 10px 80px">
-                   <a href="javascript:;" id="loginBtn" class="weui-btn weui-btn_primary" onclick="doLogin()">登录</a>
+               <div class="tn-dialog-actions">
+                   <a href="javascript:;" id="submitLoginBtn" class="weui-btn weui-btn_primary" onclick="doLogin()">登录</a>
                    <a href="javascript:;" id="registerBtn" class="weui-btn weui-btn_primary" onclick="doRegister()" style="display: none">注册</a>
                    <a href="javascript:;" id="toRegisterBtn" class="weui-btn weui-btn_plain-primary" onclick="toRegisterView()">去注册</a>
                    <a href="javascript:;" id="toLoginBtn" class="weui-btn weui-btn_plain-primary" onclick="toLoginView()" style="display: none">去登录</a>
-                   <a href="javascript:;"  th:if="${hasClouse != false}" class="weui-btn weui-btn_default" onclick="closeLoginPop()">取消</a>
+                   <a href="javascript:;"  th:if="${hasClose != false}" class="weui-btn weui-btn_default" onclick="closeLoginPop()">取消</a>
                </div>
             </div>
         </div>
@@ -72,7 +72,7 @@
                         }
                     },
                     error: function () {
-                        $.toastFast(res.msg ? res.msg : "登录失败","text")
+                        $.toastFast("暂时无法登录，请重试","text")
                     }
                 });
             }
@@ -121,7 +121,7 @@
             function toRegisterView() {
                 if(ifLoginView){
                     //登录页面 -> 注册页面
-                    $('#loginBtn,#toRegisterBtn').hide();
+                    $('#submitLoginBtn,#toRegisterBtn').hide();
                     $('#toLoginBtn,#registerBtn,#confirmPasswordCell').show();
                     clearInput();
                 }
@@ -132,7 +132,7 @@
                 if(!ifLoginView){
                     // 注册页面 -> 登录页面
                     $('#toLoginBtn,#registerBtn,#confirmPasswordCell').hide();
-                    $('#loginBtn,#toRegisterBtn').show();
+                    $('#submitLoginBtn,#toRegisterBtn').show();
                     clearInput();
                 }
                 ifLoginView = true;

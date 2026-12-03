@@ -1,14 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <head th:replace="mobile/common/header :: common_header(
+    <th:block th:replace="~{mobile/common/header :: common_header(
     ${novel.name + '_'  + webSiteName},
     ${novel.keywords},
-    ${novel.description})">
-        <!--/*@thymesVar id="novel" type="com.leqiwl.novel.domain.dto.NovelInfoOutDto"*/-->
-    </head>
+    ${novel.description})}"></th:block>
     <style scoped>
 
         [v-cloak]{
@@ -16,8 +12,8 @@
         }
     </style>
 </head>
-<body>
-<div id="app" v-cloak>
+<body class="tn-ios tn-vant">
+<div id="app" class="tn-page" v-cloak>
     <van-nav-bar :title="novel.name" left-text="返回" left-arrow @click-left="onClickLeft">
     </van-nav-bar>
     <van-skeleton title avatar :row="3" :loading="false">
@@ -60,22 +56,21 @@
         </van-cell-group>
     </van-popup>
 
-    <van-tabbar active-color="#7d7e80" inactive-color="#7d7e80">
+    <van-tabbar class="tn-vant-book-actions" active-color="var(--tn-secondary)" inactive-color="var(--tn-secondary)">
         <van-tabbar-item  icon="home-o" replace @click="clickHome">返回首页</van-tabbar-item>
         <van-tabbar-item v-if="isFirst"  icon="play-circle-o"  :url="chapterUrl">开始阅读</van-tabbar-item>
         <van-tabbar-item v-else icon="play-circle-o" :url="chapterUrl">继续阅读</van-tabbar-item>
-        <van-tabbar-item>
-           <div style="font-size: 12px;line-height: 1;cursor: pointer;color: rgb(125, 126, 128);">加入书架</div>
+        <van-tabbar-item @click="starClick">
+           <span v-text="starValue ? '移出书架' : '加入书架'"></span>
             <template #icon>
-                <van-icon v-if="starValue" name="star" size="22" color="#ffd21e" @click="starClick()"></van-icon>
-                <van-icon v-else name="star-o" size="22" @click="starClick()"></van-icon>
+                <van-icon v-if="starValue" name="star" size="22" color="#ffd21e"></van-icon>
+                <van-icon v-else name="star-o" size="22"></van-icon>
             </template>
         </van-tabbar-item>
     </van-tabbar>
 
 
-    <van-popup v-model:show="userLoginShow" position="bottom" :close-on-popstate="true" :closeable="true"
-               :style="{ width: '100%' ,height: '100%', 'background-color':'#f7f8fa' }">
+    <van-popup class="tn-vant-sheet" v-model:show="userLoginShow" position="bottom" :close-on-popstate="true" :closeable="true">
         <van-nav-bar title="登录"></van-nav-bar>
         <van-form style="margin: 40px 15px 0 15px">
             <van-field

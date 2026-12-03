@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>站长推荐 · Time Novel</title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/admin/css/site-content.css}">
+    <script defer th:src="@{/admin/js/site-content.js}"></script>
+</head>
+<body class="pear-container">
+<main class="site-admin" id="recommend-panel" th:attr="data-list=@{/recommend/getByType},data-add=@{/recommend/set},data-remove=@{/recommend/remove}">
+    <header class="site-admin-heading">
+        <h1>书籍推荐</h1>
+        <select class="layui-input site-admin-filter" id="recommend-type" aria-label="推荐类型">
+            <option value="站长推荐">站长推荐</option>
+            <option value="书荒推荐">书荒推荐</option>
+        </select>
+    </header>
+    <section class="site-admin-section" aria-labelledby="recommend-search-title">
+        <h2 id="recommend-search-title">添加书籍</h2>
+        <form id="recommend-search" class="site-admin-search" th:action="@{/recommend/getNovelByName}" method="post">
+            <input type="search" class="layui-input" name="novelName" aria-label="书名" placeholder="输入书名" required maxlength="100">
+            <button class="pear-btn pear-btn-md pear-btn-primary" type="submit"><i class="layui-icon layui-icon-search" aria-hidden="true"></i> 搜索</button>
+        </form>
+        <ul id="search-results" class="site-admin-list" aria-label="搜索结果"></ul>
+        <div id="search-pager" class="site-admin-pager" aria-label="搜索结果分页" hidden></div>
+        <p class="site-admin-feedback" id="recommend-search-status" role="status"></p>
+    </section>
+    <section class="site-admin-section" aria-labelledby="recommend-list-title">
+        <h2 id="recommend-list-title">已推荐书籍</h2>
+        <ul id="recommend-results" class="site-admin-list" aria-labelledby="recommend-list-title"></ul>
+        <div id="recommend-pager" class="site-admin-pager" aria-label="推荐列表分页" hidden></div>
+        <p class="site-admin-feedback" id="recommend-list-status" role="status"></p>
+    </section>
+    <dialog class="site-admin-dialog" id="recommend-confirm" aria-labelledby="recommend-confirm-title">
+        <h2 id="recommend-confirm-title">移除推荐</h2>
+        <p id="recommend-confirm-book"></p>
+        <form method="dialog" class="site-admin-actions">
+            <button class="pear-btn pear-btn-md" value="cancel">取消</button>
+            <button class="pear-btn pear-btn-md pear-btn-danger" value="remove">移除</button>
+        </form>
+    </dialog>
+</main>
+</body>
+</html>

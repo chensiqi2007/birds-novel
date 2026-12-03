@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>采集监控 · Time Novel</title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/admin/css/tn-console.css}">
+</head>
+<body class="pear-container">
+<main class="tn-console" aria-labelledby="monitor-title">
+    <header class="tn-console-head">
+        <div>
+            <h1 id="monitor-title">采集监控</h1>
+            <p>查看各采集规则的启用状态与入库结果</p>
+        </div>
+        <div class="tn-monitor-bar">
+            <label><input type="checkbox" id="monitor-auto" checked> 每 15 秒自动刷新</label>
+            <button type="button" class="tn-btn" id="monitor-refresh">
+                <i class="layui-icon layui-icon-refresh" aria-hidden="true"></i> 刷新
+            </button>
+        </div>
+    </header>
+
+    <section class="tn-stat-grid" id="monitor-stats" aria-label="采集指标"></section>
+
+    <section class="tn-panel" aria-labelledby="monitor-rule-title">
+        <h2 id="monitor-rule-title">采集规则</h2>
+        <div id="monitor-rules"></div>
+    </section>
+
+    <p class="tn-feedback" id="monitor-status" role="status"></p>
+</main>
+
+<script th:src="@{/component/layui/layui.js}"></script>
+<script th:src="@{/component/pear/pear.js}"></script>
+<script>
+    layui.use(['jquery', 'layer'], function () {
+        var $ = layui.jquery;
+        var layer = layui.layer;
+        var status = document.getElementById('monitor-status');
+        var timer = null;
+        var busy = false;
+
+        function escapeText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        }
+
+        function number(value) {
+            return (value || 0).toLocaleString('zh-CN');
+        }
+
+        function formatTime(value) {
+            if (!value) return '暂无';
+            var date = new Date(value);
+            if (isNaN(date.getTime())) return '暂无';
+            var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+                + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+
+        function stat(label, value, hint, accent) {
+            return '<dl class="tn-stat' + (accent ? ' is-accent' : '') + '">'
+                + '<dt>' + label + '</dt><dd>' + value + '</dd><small>' + hint + '</small></dl>';
+        }
+
+        function renderStats(data) {
+            document.getElementById('monitor-stats').innerHTML =
+                stat('采集规则', number(data.ruleCount), '启用 ' + number(data.ruleOpenCount) + ' 条', true)
+                + stat('书籍总数', number(data.novelCount), '今日新增 ' + number(data.todayNovelCount) + ' 本')
+                + stat('章节总数', number(data.chapterCount), '近 24 小时新增 ' + number(data.recentChapterCount) + ' 章')
+                + stat('正文条目', number(data.contentCount), '已入库章节正文');
+        }
+
+        function renderRules(rules) {
+            var host = document.getElementById('monitor-rules');
+            if (!rules || !rules.length) {
+                host.innerHTML = '<p class="tn-empty">还没有采集规则，请先在「规则管理」中创建</p>';
+                return;
+            }
+            var head = '<tr><th>规则名称</th><th>来源站点</th><th>状态</th><th>初始化</th>'
+                + '<th>采集间隔</th><th>书籍</th><th>章节</th><th>更新时间</th><th>操作</th></tr>';
+            var body = rules.map(function (rule) {
+                var on = rule.openStatus === 1;
+                var statusTag = on
+                    ? '<span class="tn-tag is-on">已启用</span>'
+                    : '<span class="tn-tag is-off">已停用</span>';
+                var initTag = rule.initStatus === 1
+                    ? '<span class="tn-tag is-on">已完成</span>'
+                    : '<span class="tn-tag">未完成</span>';
+                var toggle = on
+                    ? '<button type="button" class="tn-btn" data-action="close" data-rule="' + escapeText(rule.ruleId) + '">停用</button>'
+                    : '<button type="button" class="tn-btn" data-action="open" data-rule="' + escapeText(rule.ruleId) + '">启用</button>';
+                return '<tr>'
+                    + '<td>' + (escapeText(rule.ruleName) || '未命名规则') + '</td>'
+                    + '<td>' + escapeText(rule.sourceUrl) + '</td>'
+                    + '<td>' + statusTag + '</td>'
+                    + '<td>' + initTag + '</td>'
+                    + '<td>' + number(rule.initAfterInterval) + ' 分钟</td>'
+                    + '<td>' + number(rule.novelCount) + '</td>'
+                    + '<td>' + number(rule.chapterCount) + '</td>'
+                    + '<td>' + formatTime(rule.updateTime) + '</td>'
+                    + '<td><div class="tn-actions">' + toggle
+                    + '<button type="button" class="tn-btn is-primary" data-action="run" data-rule="' + escapeText(rule.ruleId) + '">立即采集</button>'
+                    + '</div></td></tr>';
+            }).join('');
+            host.innerHTML = '<table class="tn-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+        }
+
+        function load(silent) {
+            if (busy) return;
+            busy = true;
+            if (!silent) {
+                status.className = 'tn-feedback';
+                status.textContent = '正在加载…';
+            }
+            $.ajax({ url: '/rule/monitorData', type: 'post', contentType: 'application/json', data: '{}' })
+                .done(function (res) {
+                    if (!res || res.success !== true) {
+                        status.className = 'tn-feedback is-error';
+                        status.textContent = (res && res.msg) || '加载失败，请重试';
+                        return;
+                    }
+                    renderStats(res.data);
+                    renderRules(res.data.rules);
+                    status.className = 'tn-feedback';
+                    status.textContent = '最后更新：' + formatTime(new Date());
+                })
+                .fail(function () {
+                    status.className = 'tn-feedback is-error';
+                    status.textContent = '加载失败，请确认后台服务与数据库连接正常';
+                })
+                .always(function () { busy = false; });
+        }
+
+        function operate(action, ruleId, button) {
+            var urls = { open: '/rule/openRule', close: '/rule/closeRule', run: '/rule/runRule' };
+            button.disabled = true;
+            $.post(urls[action], { ruleId: ruleId })
+                .done(function (res) {
+                    if (!res || res.success !== true) {
+                        layer.msg((res && res.msg) || '操作失败，请重试');
+                        return;
+                    }
+                    layer.msg(res.msg || '操作成功');
+                    load(true);
+                })
+                .fail(function () { layer.msg('操作失败，请确认后台服务正常'); })
+                .always(function () { button.disabled = false; });
+        }
+
+        document.getElementById('monitor-rules').addEventListener('click', function (event) {
+            var button = event.target.closest('[data-action]');
+            if (!button) return;
+            operate(button.dataset.action, button.dataset.rule, button);
+        });
+        document.getElementById('monitor-refresh').addEventListener('click', function () { load(); });
+        document.getElementById('monitor-auto').addEventListener('change', function (event) {
+            if (timer) { clearInterval(timer); timer = null; }
+            if (event.target.checked) timer = setInterval(function () { load(true); }, 15000);
+        });
+        timer = setInterval(function () { load(true); }, 15000);
+        load();
+    });
+</script>
+</body>
+</html>

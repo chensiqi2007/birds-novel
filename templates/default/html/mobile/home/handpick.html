@@ -46,18 +46,12 @@
                 </template>
             </van-grid>
         </div>
-        <div>
-            <notice-bar :notice="notice"></notice-bar>
-        </div>
-        <van-cell title="站长推荐" icon="good-job-o" :is-link="false" :clickable="false" >
-        </van-cell>
-
-        <novel-light
-                :novel="novel"
-                v-for="novel in novels.recommend"
-                @click.native="onNovelClick(event,novel)"
-        >
-        </novel-light>
+        <section v-if="novels.recommend.length" aria-label="站长推荐">
+            <van-cell title="站长推荐" icon="good-job-o" :is-link="false" :clickable="false"></van-cell>
+            <a v-for="novel in novels.recommend" :key="novel.novelId" :href="novel.novelUrl" class="tn-recommended-link">
+                <novel-light :novel="novel"></novel-light>
+            </a>
+        </section>
 
         <van-cell title="最近更新" icon="good-job-o" :is-link="false" :clickable="false" >
         </van-cell>
@@ -71,8 +65,7 @@
 
 
 
-        <van-popup v-model:show="isSearchPop" position="bottom" :close-on-popstate="true" :closeable="true"
-                   :style="{ width: '100%' ,height: '100%', 'background-color':'#f7f8fa' }">
+        <van-popup class="tn-vant-sheet" v-model:show="isSearchPop" position="bottom" :close-on-popstate="true" :closeable="true">
             <van-nav-bar title="搜索"></van-nav-bar>
             <van-search
                     v-model="searchText"

@@ -1,122 +1,37 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <head th:replace="mobile/common/header :: common_header(
+    <th:block th:replace="~{mobile/common/header :: common_header(
     title=${'用户_' + webSiteName},
-    keywords=${'用户,' + webSiteKeywords},
-    description=${'用户,'+webSiteDescription})">
-    </head>
-    <style>
-        .Mywallet{
-            position: relative;
-            margin: auto;
-            width:80%;
-            background-color:#ffffff80;
-            height:80pt;
-            border-radius:10px;
-        }
-        .van-card__thumb {
-            position: relative;
-            -webkit-box-flex: 0;
-            -webkit-flex: none;
-            flex: none;
-            width: 58pt;
-            height: 58pt;
-            margin-right: 4px;
-        }
-        .myownrow{
-            margin-top:1pt;
-            margin-left:20pt;
-            margin-right:20pt;
-            background-color: white;
-        }
-
-        .Cheadme{
-            background: url('../../static/mobile/img/bird.jpg') no-repeat;
-            height:160pt;
-            background-size:cover;
-        }
-        .CVcardme
-        {
-            background-color: #ffffff00;
-        }
-
-    </style>
-    <style scoped>
-
-        [v-cloak]{
-            display: none;
-        }
-    </style>
+    keywords=${'用户,' + webSiteKeyWords},
+    description=${'用户,'+webSiteDescription})}"></th:block>
+    <script defer th:src="@{/static/reader/appearance.js}"></script>
+    <style>[v-cloak] { display: none; }</style>
 
 </head>
-<body>
-<div id="app" v-cloak>
+<body class="tn-ios tn-vant">
+<main id="app" class="tn-page tn-account" v-cloak>
+    <header class="tn-page-heading"><p class="tn-kicker" th:text="${webSiteName}">Time Novel</p><h1>我的</h1></header>
 
-    <div>
-        <div class="Cheadme">
-            <van-card class="CVcardme" style="padding-right:0pt;">
-                <template #thumb>
-                    <van-image round="" width="56pt"  height="56pt"  fit="contain"  src="/static/mobile/img/bird.jpg"/>
-                </template>
-                <template #desc >
-                    <van-row style="margin-top:18pt;padding-right:0pt;">
-                        <van-col span="18">
-                            <label style="color:#F7F7F7;font-size:15pt;">
-                                {{user.viewName}}
-                            </label>
-                        </van-col>
-                    </van-row>
-                </template>
-<!--                <div slot="desc" >-->
-<!--                  -->
-<!--                </div>-->
-            </van-card>
-            <van-row style="width:100%">
-                <div  class="Mywallet">
-                    <div style="width:100%;height:20pt">
-                        <label style="float:left;margin-left:10pt;color:white;margin-top:7pt;font-size:10pt">我的钱包</label>
-                        <label style="float:right;margin-right:10pt;color:white;margin-top:7pt;font-size:10pt">明细 ></label>
-                    </div>
-                    <div style="width:100%;height:35pt;">
-                        <div style="display:block;margin:0 auto;width:150pt;color:white;font-size:20pt;padding-top:10pt;">
-                            <label style="display:block;margin:0 auto;text-align:center;width:100pt;">0</label>
-                        </div>
-                    </div>
-                    <div style="width:100%;height:20pt;">
-                        <div style="display:block;margin:0 auto;width:150pt;color:white;font-size:10pt;padding-top:1pt;">
-                            <label style="display:block;margin:0 auto;text-align:center;width:100pt;">余额（元）</label>
-                        </div>
-                    </div>
-                </div>
-            </van-row>
-        </div>
-        <van-row >
-            <van-cell title="我的消息"  icon="volume-o"    style="height:40pt;" />
-        </van-row>
-<!--        <van-row >-->
-<!--            <van-cell title="浏览记录"  icon="todo-list-o"   style="height:40pt;" />-->
-<!--        </van-row>-->
-        <van-row >
-            <van-cell title="客服咨询"   icon="service-o"   style="height:40pt;" />
-        </van-row>
-<!--        <van-row >-->
-<!--            <van-cell title="设置"   icon="setting-o" style="height:40pt;" />-->
-<!--        </van-row>-->
+    <div class="tn-profile-identity">
+        <img class="tn-profile-cover" th:src="@{/static/mobile/img/bird.jpg}" alt="">
+        <img class="tn-profile-avatar" th:src="@{/static/mobile/img/bird.jpg}" alt="" width="64" height="64">
+        <p class="tn-profile-name">{{ isLogin && user && user.viewName || '访客' }}</p>
+        <button type="button" class="tn-profile-settings" data-reader-appearance aria-haspopup="dialog" aria-label="设置" title="阅读外观设置">
+            <span class="van-icon van-icon-setting-o" aria-hidden="true"></span>
+        </button>
     </div>
-    <div style="margin-top:6rem;margin-left:  4rem;margin-right: 4rem">
-        <van-button v-if="isLogin" round block type="default" color="#d1d6d4" @click="clickToUnLogin">
-            注销
-        </van-button>
-        <van-button v-else round block type="default" color="#1989fa" @click="clickToLogin">
-            登陆
-        </van-button>
+    <van-cell-group class="tn-profile-links">
+        <van-cell title="我的钱包" value="余额 0 元"></van-cell>
+        <van-cell title="我的消息" icon="volume-o"></van-cell>
+        <van-cell title="客服咨询" icon="service-o"></van-cell>
+    </van-cell-group>
+    <div class="tn-account-actions">
+        <van-button v-if="isLogin" block type="default" @click="clickToUnLogin">退出登录</van-button>
+        <van-button v-else block type="primary" @click="clickToLogin">登录</van-button>
     </div>
 
-    <van-popup v-model:show="userLoginShow" position="bottom" :close-on-popstate="true" :closeable="true"
-               :style="{ width: '100%' ,height: '100%', 'background-color':'#f7f8fa' }">
+    <van-popup class="tn-vant-sheet" v-model:show="userLoginShow" position="bottom" :close-on-popstate="true" :closeable="true">
         <van-nav-bar title="登录"></van-nav-bar>
         <van-form style="margin: 40px 15px 0 15px">
             <van-field
@@ -167,7 +82,7 @@
 
 
     <div th:replace="mobile/common/footer::tabbar"></div>
-</div>
+</main>
 
 <div th:replace="mobile/common/footer::copyright"></div>
 <script th:inline="javascript">

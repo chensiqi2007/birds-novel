@@ -8,34 +8,26 @@
 
     <div th:fragment="tabbar(index)">
         <div id="tb">
-            <div class="weui-tabbar tab-bottom">
-                <a th:href="${webBaseUrlConfig.home}" class="weui-tabbar__item">
-                    <i class="icon icon-27 f27 weui-tabbar__icon"></i>
+            <nav class="weui-tabbar tab-bottom tn-dock" aria-label="主要导航">
+                <a th:href="${webBaseUrlConfig.home}" class="weui-tabbar__item" th:attr="aria-current=${index == 0 ? 'page' : null}">
+                    <i class="icon icon-27 f27 weui-tabbar__icon" aria-hidden="true"></i>
                     <p class="weui-tabbar__label">书城</p>
                 </a>
-                <a th:href="${webBaseUrlConfig.classify}" class="weui-tabbar__item">
-                    <i class="icon icon-62 f27 weui-tabbar__icon"></i>
+                <a th:href="${webBaseUrlConfig.classify}" class="weui-tabbar__item" th:attr="aria-current=${index == 1 ? 'page' : null}">
+                    <i class="icon icon-62 f27 weui-tabbar__icon" aria-hidden="true"></i>
                     <p class="weui-tabbar__label">分类榜单</p>
                 </a>
-                <a th:href="${webBaseUrlConfig.bookrack}" class="weui-tabbar__item">
-                    <i class="icon icon-93 f27 weui-tabbar__icon"></i>
+                <a th:href="${webBaseUrlConfig.bookrack}" class="weui-tabbar__item" th:attr="aria-current=${index == 2 ? 'page' : null}">
+                    <i class="icon icon-93 f27 weui-tabbar__icon" aria-hidden="true"></i>
                     <p class="weui-tabbar__label">书架</p>
                 </a>
-                <a th:href="${webBaseUrlConfig.user}" class="weui-tabbar__item ">
-                    <i class="icon icon-85 f27 weui-tabbar__icon" ></i>
+                <a th:href="${webBaseUrlConfig.user}" class="weui-tabbar__item" th:attr="aria-current=${index == 3 ? 'page' : null}">
+                    <i class="icon icon-85 f27 weui-tabbar__icon" aria-hidden="true"></i>
                     <p class="weui-tabbar__label">我的</p>
                 </a>
-            </div>
+            </nav>
 
         </div>
-        <script>
-            $(function(){
-                $('#tb').tab({
-                    defaultIndex: [[${index}]],
-                    activeClass: 'weui-bar__item_on',
-                })
-            })
-        </script>
 
     </div>
 

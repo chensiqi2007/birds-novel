@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>上传书籍 · Time Novel</title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/admin/css/tn-console.css}">
+</head>
+<body class="pear-container">
+<main class="tn-console" id="upload-panel" th:attr="data-upload=@{/book/upload}" aria-labelledby="upload-title">
+    <header class="tn-console-head">
+        <div>
+            <h1 id="upload-title">上传书籍</h1>
+            <p>录入书籍信息与章节正文，正文支持网页排版（HTML）并在阅读端按排版显示</p>
+        </div>
+        <div class="tn-actions">
+            <button type="button" class="tn-btn" id="upload-add-chapter">
+                <i class="layui-icon layui-icon-add-1" aria-hidden="true"></i> 添加章节
+            </button>
+            <button type="button" class="tn-btn is-primary" id="upload-submit">
+                <i class="layui-icon layui-icon-ok" aria-hidden="true"></i> 保存并上传
+            </button>
+        </div>
+    </header>
+
+    <section class="tn-panel" aria-labelledby="upload-meta-title">
+        <h2 id="upload-meta-title">书籍信息</h2>
+        <div class="tn-form">
+            <label class="tn-field is-wide"><span>书名 *</span>
+                <input type="text" id="upload-name" maxlength="100" placeholder="请输入书名" autocomplete="off">
+            </label>
+            <label class="tn-field"><span>作者</span>
+                <input type="text" id="upload-author" maxlength="60" placeholder="请输入作者" autocomplete="off">
+            </label>
+            <label class="tn-field"><span>分类</span>
+                <select id="upload-type">
+                    <option value="">未分类</option>
+                    <option th:each="type : ${novelTypes}" th:value="${type.type}" th:text="${type.type}"></option>
+                </select>
+            </label>
+            <label class="tn-field"><span>连载状态</span>
+                <select id="upload-status">
+                    <option value="连载">连载</option>
+                    <option value="完结">完结</option>
+                </select>
+            </label>
+            <label class="tn-field"><span>字数(万字)</span>
+                <input type="text" id="upload-word" maxlength="20" placeholder="留空则按正文字数自动计算" autocomplete="off">
+            </label>
+            <label class="tn-field"><span>评分</span>
+                <input type="text" id="upload-score" maxlength="20" placeholder="如 8.5" autocomplete="off">
+            </label>
+            <label class="tn-field"><span>评分人数</span>
+                <input type="text" id="upload-score-person" maxlength="20" placeholder="如 42" autocomplete="off">
+            </label>
+            <label class="tn-field is-wide"><span>关键词</span>
+                <input type="text" id="upload-keywords" maxlength="200" placeholder="以逗号分隔，如 都市,言情" autocomplete="off">
+            </label>
+            <label class="tn-field is-wide"><span>封面地址</span>
+                <input type="text" id="upload-image" maxlength="500" placeholder="图片直链，可留空" autocomplete="off">
+            </label>
+            <label class="tn-field is-wide"><span>描述</span>
+                <textarea id="upload-description" maxlength="300" placeholder="用于页面描述与搜索摘要"></textarea>
+            </label>
+            <label class="tn-field is-wide"><span>简介</span>
+                <textarea id="upload-intro" maxlength="5000" placeholder="书籍简介，支持 HTML 排版"></textarea>
+            </label>
+        </div>
+    </section>
+
+    <section aria-labelledby="upload-chapter-title">
+        <h2 id="upload-chapter-title">章节正文</h2>
+        <div id="upload-chapters"></div>
+    </section>
+
+    <p class="tn-feedback" id="upload-status" role="status"></p>
+</main>
+
+<script th:src="@{/component/layui/layui.js}"></script>
+<script th:src="@{/component/pear/pear.js}"></script>
+<script>
+    layui.use(['jquery', 'tinymce', 'layer'], function () {
+        var $ = layui.jquery;
+        var layer = layui.layer;
+        var tinymce = layui.tinymce;
+        var panel = document.getElementById('upload-panel');
+        var chaptersHost = document.getElementById('upload-chapters');
+        var status = document.getElementById('upload-status');
+        var chapters = [];
+        var seed = 0;
+        var saving = false;
+
+        function feedback(message, kind) {
+            status.className = 'tn-feedback' + (kind ? ' is-' + kind : '');
+            status.textContent = message || '';
+        }
+
+        function editorOptions(id) {
+            return {
+                elem: '#' + id,
+                height: 380,
+                menubar: false,
+                plugins: 'code preview searchreplace autolink lists wordcount quickbars',
+                toolbar: 'code undo redo | forecolor backcolor bold italic underline strikethrough | bullist numlist | alignleft aligncenter alignright alignjustify | outdent indent | link | preview fullscreen'
+            };
+        }
+
+        function addChapter(name) {
+            seed += 1;
+            var key = 'chapter-' + seed;
+            var block = document.createElement('article');
+            block.className = 'tn-chapter';
+            block.dataset.key = key;
+            block.innerHTML =
+                '<div class="tn-chapter-head">'
+                + '<span class="tn-chapter-index">第 <b data-order></b> 章</span>'
+                + '<button type="button" class="tn-btn is-danger" data-remove>'
+                + '<i class="layui-icon layui-icon-delete" aria-hidden="true"></i> 移除</button>'
+                + '</div>'
+                + '<label class="tn-field"><span>章节名称 *</span>'
+                + '<input type="text" data-name maxlength="200" placeholder="请输入章节名称" autocomplete="off"></label>'
+                + '<label class="tn-field" style="margin-top:12px"><span>章节正文 *（支持 HTML 排版）</span>'
+                + '<textarea data-content class="tn-editor" id="' + key + '"></textarea></label>';
+            chaptersHost.appendChild(block);
+            block.querySelector('[data-name]').value = name || '';
+            block.querySelector('[data-remove]').addEventListener('click', function () {
+                var editor = tinymce.get('#' + key);
+                if (editor) editor.remove();
+                chapters = chapters.filter(function (item) { return item.key !== key; });
+                block.remove();
+                renumber();
+            });
+            tinymce.render(editorOptions(key));
+            chapters.push({ key: key });
+            renumber();
+            return block;
+        }
+
+        function renumber() {
+            var blocks = chaptersHost.querySelectorAll('.tn-chapter');
+            for (var i = 0; i < blocks.length; i++) {
+                blocks[i].querySelector('[data-order]').textContent = i + 1;
+                blocks[i].querySelector('[data-remove]').disabled = blocks.length <= 1;
+            }
+        }
+
+        function chapterContent(key) {
+            var editor = tinymce.get('#' + key);
+            if (editor) return editor.getContent();
+            var textarea = document.getElementById(key);
+            return textarea ? textarea.value : '';
+        }
+
+        function collect() {
+            var items = [];
+            var blocks = chaptersHost.querySelectorAll('.tn-chapter');
+            for (var i = 0; i < blocks.length; i++) {
+                var block = blocks[i];
+                items.push({
+                    chapterName: block.querySelector('[data-name]').value.trim(),
+                    content: chapterContent(block.dataset.key)
+                });
+            }
+            return items;
+        }
+
+        function value(id) {
+            return document.getElementById(id).value.trim();
+        }
+
+        function submit() {
+            if (saving) return;
+            var name = value('upload-name');
+            if (!name) {
+                feedback('请填写书名', 'error');
+                document.getElementById('upload-name').focus();
+                return;
+            }
+            var items = collect();
+            for (var i = 0; i < items.length; i++) {
+                if (!items[i].chapterName) {
+                    feedback('第 ' + (i + 1) + ' 章缺少章节名称', 'error');
+                    return;
+                }
+                if (!items[i].content.replace(/<[^>]*>/g, '').trim()) {
+                    feedback('第 ' + (i + 1) + ' 章正文不能为空', 'error');
+                    return;
+                }
+            }
+            var payload = {
+                name: name,
+                author: value('upload-author'),
+                novelType: value('upload-type'),
+                updateStatus: value('upload-status'),
+                wordNum: value('upload-word'),
+                score: value('upload-score'),
+                scorePersonNum: value('upload-score-person'),
+                keywords: value('upload-keywords'),
+                description: value('upload-description'),
+                intro: value('upload-intro'),
+                image: value('upload-image'),
+                chapters: items
+            };
+            saving = true;
+            document.getElementById('upload-submit').disabled = true;
+            feedback('正在上传…');
+            $.ajax({
+                url: panel.dataset.upload,
+                type: 'post',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload)
+            }).done(function (res) {
+                if (!res || res.success !== true) {
+                    feedback((res && res.msg) || '上传失败，请重试', 'error');
+                    return;
+                }
+                feedback('上传成功，共 ' + res.data.chapterCount + ' 章，可在「书籍查询」中查看', 'ok');
+                layer.msg('上传成功');
+            }).fail(function () {
+                feedback('上传失败，请确认后台服务与数据库连接正常', 'error');
+            }).always(function () {
+                saving = false;
+                document.getElementById('upload-submit').disabled = false;
+            });
+        }
+
+        document.getElementById('upload-add-chapter').addEventListener('click', function () { addChapter(''); });
+        document.getElementById('upload-submit').addEventListener('click', submit);
+        addChapter('第一章');
+    });
+</script>
+</body>
+</html>

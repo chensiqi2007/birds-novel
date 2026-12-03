@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <head th:replace="mobile/common/header :: common_header(
+    <th:block th:replace="~{mobile/common/header :: common_header(
     title=${'书城_' + webSiteName},
     keywords=${'书城,' + webSiteKeyWords},
-    description=${'书城,'+webSiteDescription})">
-    </head>
+    description=${'书城,'+webSiteDescription})}"></th:block>
     <style scoped>
+        .site-title {
+            margin: 0;
+            padding: 12px 15px 4px;
+            font-size: 22px;
+            line-height: 1.4;
+        }
         .van-nav-bar__content{
             z-index: 2 !important;
         }
@@ -29,11 +32,14 @@
         }
     </style>
 </head>
-<body>
-<div id="app" v-cloak>
-    <div id="#bar">
-<!--        <van-nav-bar title="书城"  />-->
-    </div>
+<body class="tn-ios tn-vant">
+<div id="app" class="tn-page" v-cloak>
+    <header class="tn-page-heading"><p class="tn-kicker">书城</p><h1 th:text="${webSiteName}">Time Novel</h1></header>
+    <section th:if="${announcement != null}" class="tn-site-announcement" aria-label="站点公告" v-pre>
+        <p class="tn-site-announcement-label">站点公告</p>
+        <h2 th:text="${announcement.title}"></h2>
+        <p class="tn-site-announcement-content" th:text="${announcement.content}"></p>
+    </section>
     <div >
         <van-tabs >
             <van-tab title="精选">
@@ -55,22 +61,17 @@
 <div th:replace="mobile/common/footer::copyright"></div>
 </body>
 <script th:src="@{/static/mobile/js/novel-light.js}"></script>
-<script th:src="@{/static/mobile/js/notice-bar.js}"></script>
 <script th:inline="javascript">
     // 在 #app 标签下渲染一个按钮组件
     const app = Vue.createApp({
         components: {
-            'novel-light': novel_light,
-            "notice-bar":notice_bar
+            'novel-light': novel_light
         },
         data: () =>({
             //总页面属性
             active: 0,
             //handpick页面属性
             novels:[[${novels}]],
-            notice:{
-                info:["技术是开发它的人的共同灵魂","在代码阅读过程中人们说脏话的频率是衡量代码质量的唯一标准。"]
-            },
             //search
             isSearchPop:false,
             searchText:"",

@@ -1,0 +1,39 @@
+.site-admin { max-width: 960px; margin: 0 auto; color: #242932; }
+.site-admin-heading, .site-admin-actions, .site-admin-search, .site-admin-pager, .site-admin-list li {
+    display: flex; align-items: center; gap: 12px;
+}
+.site-admin-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 18px; }
+.site-admin h1 { margin: 0; font-size: 24px; font-weight: 650; }
+.site-admin h2 { margin: 0 0 12px; font-size: 16px; font-weight: 650; }
+.site-admin-state { color: #56616c; font-size: 14px; }
+.site-admin input.site-admin-filter, .site-admin select.site-admin-filter { width: auto; min-width: 120px; }
+.site-admin-editor { padding: 18px; margin-bottom: 14px; border: 1px solid #e5e8ed; border-radius: 6px; background: #fff; }
+.site-admin-section { padding-block: 16px; border-top: 1px solid #dbe1e8; }
+.site-admin-editor > label { display: block; margin-bottom: 6px; font-weight: 600; }
+.site-admin-editor > :is(input, textarea) { margin-bottom: 16px; }
+.site-admin-editor textarea { resize: vertical; }
+.site-admin-actions { justify-content: space-between; flex-wrap: wrap; }
+.site-admin-check { display: inline-flex; align-items: center; gap: 8px; }
+.site-admin-search { max-width: 480px; }
+.site-admin-search input { min-width: 0; }
+.site-admin button { flex-shrink: 0; white-space: nowrap; }
+.site-admin button:disabled { opacity: .55; cursor: default; }
+.site-admin :focus-visible { outline: 2px solid #176bb2; outline-offset: 2px; }
+.site-admin-list { padding: 0; margin: 10px 0 0; }
+.site-admin-list li { justify-content: space-between; min-height: 48px; padding: 6px 0; border-bottom: 1px solid #edf0f3; }
+.site-admin-list li:last-child { border-bottom: 0; }
+.site-admin-book { min-width: 0; overflow-wrap: anywhere; }
+.site-admin-book strong { font-weight: 600; }
+.site-admin-book span { display: block; color: #58636f; font-size: 13px; }
+.site-admin-pager { flex-wrap: wrap; margin-top: 10px; }
+.site-admin [hidden] { display: none !important; }
+.site-admin-feedback { margin: 8px 0 0; color: #52606c; overflow-wrap: anywhere; }
+.site-admin-feedback:empty { margin: 0; }
+.site-admin-feedback.is-error { color: #a52222; }
+.site-admin-dialog {
+    box-sizing: border-box; width: min(420px, calc(100% - 32px)); padding: 20px;
+    margin: auto; border: 1px solid #e5e8ed; border-radius: 8px; color: inherit;
+}
+.site-admin-dialog::backdrop { background: rgb(25 32 43 / 45%); }
+.site-admin-dialog p { margin-bottom: 16px; overflow-wrap: anywhere; }
+.site-admin-dialog .site-admin-actions { justify-content: flex-end; }

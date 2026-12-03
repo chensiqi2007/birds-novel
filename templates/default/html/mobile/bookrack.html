@@ -1,13 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <head th:replace="mobile/common/header :: common_header(
+    <th:block th:replace="~{mobile/common/header :: common_header(
     title=${'书架_' + webSiteName},
-    keywords=${'书架,' + webSiteKeywords},
-    description=${'书架,'+webSiteDescription})">
-    </head>
+    keywords=${'书架,' + webSiteKeyWords},
+    description=${'书架,'+webSiteDescription})}"></th:block>
     <style>
         .delete-button {
             height: 100%;
@@ -20,8 +17,9 @@
         }
     </style>
 </head>
-<body>
-<div id="app" v-cloak>
+<body class="tn-ios tn-vant">
+<div id="app" class="tn-page" v-cloak>
+<header class="tn-page-heading"><p class="tn-kicker" th:text="${webSiteName}">Time Novel</p><h1>书架</h1></header>
 <van-pull-refresh v-model="loading" @refresh="onRefresh">
     <div>
 <!--        <van-nav-bar title="书架" />-->

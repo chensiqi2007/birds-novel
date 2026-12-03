@@ -1,0 +1,13 @@
+templates:
+  name: we
+mapping:
+  index: "/web"
+  home: "/web/home"
+  page: "/web/page"
+  classify: "/web/classify"
+  bookrack: "/web/bookrack"
+  user: "/web/user"
+website:
+  name: "Time Novel"
+  keywords: "Time Novel,小说,书城,阅读"
+  description: "Time Novel 小说阅读站，提供分类浏览、章节阅读和个人书架。"

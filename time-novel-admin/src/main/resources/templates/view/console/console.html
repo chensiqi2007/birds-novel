@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>数据统计 · Time Novel</title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/admin/css/tn-console.css}">
+</head>
+<body class="pear-container">
+<main class="tn-console" aria-labelledby="console-title">
+    <header class="tn-console-head">
+        <div>
+            <h1 id="console-title">数据统计</h1>
+            <p>书籍、章节、读者与采集规则的实时概览</p>
+        </div>
+        <div class="tn-actions">
+            <button type="button" class="tn-btn" id="console-refresh">
+                <i class="layui-icon layui-icon-refresh" aria-hidden="true"></i> 刷新
+            </button>
+        </div>
+    </header>
+
+    <section class="tn-stat-grid" id="console-stats" aria-label="核心指标"></section>
+
+    <div class="tn-panel-grid">
+        <section class="tn-panel" aria-labelledby="console-type-title">
+            <h2 id="console-type-title">分类分布</h2>
+            <div class="tn-chart" id="console-type-chart" role="img" aria-label="书籍分类数量分布图"></div>
+        </section>
+        <section class="tn-panel" aria-labelledby="console-hot-title">
+            <h2 id="console-hot-title">热门书籍</h2>
+            <div id="console-hot"></div>
+        </section>
+    </div>
+
+    <section class="tn-panel" aria-labelledby="console-recent-title">
+        <h2 id="console-recent-title">最近更新</h2>
+        <div id="console-recent"></div>
+    </section>
+
+    <p class="tn-feedback" id="console-status" role="status"></p>
+</main>
+
+<script th:src="@{/component/layui/layui.js}"></script>
+<script th:src="@{/component/pear/pear.js}"></script>
+<script>
+    layui.use(['jquery', 'echarts'], function () {
+        var $ = layui.jquery;
+        var echarts = layui.echarts;
+        var chart = echarts.init(document.getElementById('console-type-chart'), 'walden');
+        var statNodes = [
+            { key: 'novelCount', label: '书籍总数', accent: true, hint: function (d) { return '今日新增 ' + d.todayNovelCount + ' 本'; } },
+            { key: 'chapterCount', label: '章节总数', hint: function (d) { return '正文 ' + d.contentCount + ' 条'; } },
+            { key: 'userCount', label: '读者数', hint: function () { return '注册账号总数'; } },
+            { key: 'ruleCount', label: '采集规则', hint: function (d) { return '启用 ' + d.ruleOpenCount + ' 条'; } },
+            { key: 'weekNovelCount', label: '近 7 日新增', hint: function () { return '按入库时间统计'; } },
+            { key: 'readTotal', label: '累计阅读', hint: function () { return '书籍阅读次数合计'; } },
+            { key: 'clickTotal', label: '累计点击', hint: function () { return '详情页点击合计'; } },
+            { key: 'starTotal', label: '累计收藏', hint: function () { return '读者收藏次数合计'; } }
+        ];
+
+        function number(value) {
+            return (value || 0).toLocaleString('zh-CN');
+        }
+
+        function escapeText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        }
+
+        function renderTable(target, rows, columns) {
+            if (!rows || !rows.length) {
+                target.innerHTML = '<p class="tn-empty">暂无数据</p>';
+                return;
+            }
+            var head = columns.map(function (column) { return '<th>' + column.title + '</th>'; }).join('');
+            var body = rows.map(function (row) {
+                var cells = columns.map(function (column) {
+                    return '<td>' + (escapeText(column.value(row)) || '暂无') + '</td>';
+                }).join('');
+                return '<tr>' + cells + '</tr>';
+            }).join('');
+            target.innerHTML = '<table class="tn-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>';
+        }
+
+        function render(stats) {
+            document.getElementById('console-stats').innerHTML = statNodes.map(function (node) {
+                return '<dl class="tn-stat' + (node.accent ? ' is-accent' : '') + '">'
+                    + '<dt>' + node.label + '</dt>'
+                    + '<dd>' + number(stats[node.key]) + '</dd>'
+                    + '<small>' + node.hint(stats) + '</small></dl>';
+            }).join('');
+
+            var types = stats.typeDistribution || [];
+            chart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                grid: { top: 20, right: 24, bottom: 10, left: 10, containLabel: true },
+                xAxis: { type: 'value', splitLine: { lineStyle: { color: '#eef1f4' } } },
+                yAxis: { type: 'category', data: types.slice(0, 8).map(function (item) { return item.type; }) },
+                series: [{
+                    type: 'bar',
+                    barMaxWidth: 18,
+                    itemStyle: { color: '#189a5b', borderRadius: [0, 4, 4, 0] },
+                    data: types.slice(0, 8).map(function (item) { return item.count; })
+                }]
+            });
+
+            renderTable(document.getElementById('console-hot'), stats.hotNovels, [
+                { title: '书名', value: function (row) { return row.name; } },
+                { title: '分类', value: function (row) { return row.novelType; } },
+                { title: '点击', value: function (row) { return number(row.clickNum); } },
+                { title: '阅读', value: function (row) { return number(row.readNum); } }
+            ]);
+
+            renderTable(document.getElementById('console-recent'), stats.recentNovels, [
+                { title: '书名', value: function (row) { return row.name; } },
+                { title: '作者', value: function (row) { return row.author; } },
+                { title: '分类', value: function (row) { return row.novelType; } },
+                { title: '状态', value: function (row) { return row.updateStatus; } },
+                { title: '字数(万)', value: function (row) { return row.wordNum; } }
+            ]);
+        }
+
+        function load() {
+            var status = document.getElementById('console-status');
+            status.className = 'tn-feedback';
+            status.textContent = '正在加载…';
+            $.ajax({ url: '/console/statistics', type: 'post', contentType: 'application/json', data: '{}' })
+                .done(function (res) {
+                    if (!res || res.success !== true) {
+                        status.className = 'tn-feedback is-error';
+                        status.textContent = (res && res.msg) || '加载失败，请重试';
+                        return;
+                    }
+                    render(res.data);
+                    status.textContent = '数据已更新';
+                })
+                .fail(function () {
+                    status.className = 'tn-feedback is-error';
+                    status.textContent = '加载失败，请确认服务与数据库连接正常';
+                });
+        }
+
+        document.getElementById('console-refresh').addEventListener('click', load);
+        window.addEventListener('resize', function () { chart.resize(); });
+        load();
+    });
+</script>
+</body>
+</html>

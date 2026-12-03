@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>用户管理 · Time Novel</title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/admin/css/tn-console.css}">
+</head>
+<body class="pear-container">
+<main class="tn-console" aria-labelledby="user-title">
+    <header class="tn-console-head">
+        <div>
+            <h1 id="user-title">用户管理</h1>
+            <p>查看读者账号、收藏与阅读历史，并管理账号状态</p>
+        </div>
+    </header>
+
+    <section class="tn-panel">
+        <form class="tn-form" id="user-search">
+            <label class="tn-field"><span>账号 / 昵称</span>
+                <input type="search" id="user-keyword" placeholder="输入账号或昵称" autocomplete="off" maxlength="60">
+            </label>
+            <label class="tn-field"><span>状态</span>
+                <select id="user-status">
+                    <option value="">全部</option>
+                    <option value="1">正常</option>
+                    <option value="0">已禁用</option>
+                </select>
+            </label>
+            <div class="tn-field">
+                <span>&nbsp;</span>
+                <div class="tn-actions">
+                    <button type="submit" class="tn-btn is-primary">
+                        <i class="layui-icon layui-icon-search" aria-hidden="true"></i> 查询
+                    </button>
+                    <button type="button" class="tn-btn" id="user-reset">
+                        <i class="layui-icon layui-icon-refresh" aria-hidden="true"></i> 重置
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="tn-panel" aria-labelledby="user-list-title">
+        <h2 id="user-list-title">读者账号</h2>
+        <div id="user-table"></div>
+        <div id="user-pager" class="tn-pager" hidden></div>
+        <p class="tn-feedback" id="user-status-text" role="status"></p>
+    </section>
+
+    <dialog class="tn-dialog" id="user-detail" aria-labelledby="user-detail-title">
+        <div class="tn-dialog-head">
+            <h2 id="user-detail-title">用户详情</h2>
+            <button type="button" class="tn-btn" id="user-detail-close">关闭</button>
+        </div>
+        <div id="user-detail-body"></div>
+    </dialog>
+</main>
+
+<script th:src="@{/component/layui/layui.js}"></script>
+<script th:src="@{/component/pear/pear.js}"></script>
+<script>
+    layui.use(['jquery', 'layer'], function () {
+        var $ = layui.jquery;
+        var layer = layui.layer;
+        var size = 10;
+        var page = 1;
+        var busy = false;
+
+        function escapeText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        }
+
+        function formatTime(value) {
+            if (!value) return '暂无';
+            var date = new Date(value);
+            if (isNaN(date.getTime())) return '暂无';
+            var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+                + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+
+        function post(url, data) {
+            return $.ajax({ url: url, type: 'post', data: data, dataType: 'json' });
+        }
+
+        function feedback(message, kind) {
+            var node = document.getElementById('user-status-text');
+            node.className = 'tn-feedback' + (kind ? ' is-' + kind : '');
+            node.textContent = message || '';
+        }
+
+        function statusTag(status) {
+            return status === 1
+                ? '<span class="tn-tag is-on">正常</span>'
+                : '<span class="tn-tag is-off">已禁用</span>';
+        }
+
+        function renderTable(rows) {
+            var host = document.getElementById('user-table');
+            if (!rows || !rows.length) {
+                host.innerHTML = '<p class="tn-empty">没有找到符合条件的账号</p>';
+                return;
+            }
+            var body = rows.map(function (row) {
+                var toggle = row.status === 1
+                    ? '<button type="button" class="tn-btn" data-action="disable" data-user="' + escapeText(row.id) + '">禁用</button>'
+                    : '<button type="button" class="tn-btn" data-action="enable" data-user="' + escapeText(row.id) + '">启用</button>';
+                return '<tr>'
+                    + '<td>' + escapeText(row.userName) + '</td>'
+                    + '<td>' + escapeText(row.viewName) + '</td>'
+                    + '<td>' + row.starCount + '</td>'
+                    + '<td>' + row.hisCount + '</td>'
+                    + '<td>' + statusTag(row.status) + '</td>'
+                    + '<td>' + formatTime(row.createTime) + '</td>'
+                    + '<td><div class="tn-actions">'
+                    + '<button type="button" class="tn-btn" data-action="detail" data-user="' + escapeText(row.id) + '">详情</button>'
+                    + toggle
+                    + '<button type="button" class="tn-btn" data-action="password" data-user="' + escapeText(row.id) + '">重置密码</button>'
+                    + '<button type="button" class="tn-btn is-danger" data-action="remove" data-user="' + escapeText(row.id) + '">注销</button>'
+                    + '</div></td></tr>';
+            }).join('');
+            host.innerHTML = '<table class="tn-table"><thead><tr>'
+                + '<th>账号</th><th>昵称</th><th>收藏</th><th>阅读历史</th><th>状态</th><th>注册时间</th><th>操作</th>'
+                + '</tr></thead><tbody>' + body + '</tbody></table>';
+        }
+
+        function renderPager(current, total) {
+            var node = document.getElementById('user-pager');
+            var pages = Math.max(1, Math.ceil(total / size));
+            node.hidden = pages < 2;
+            if (node.hidden) {
+                node.innerHTML = '';
+                return;
+            }
+            node.innerHTML = '<button type="button" class="tn-btn" data-page="' + (current - 1) + '"'
+                + (current === 1 ? ' disabled' : '') + '>上一页</button>'
+                + '<span>第 ' + current + ' / ' + pages + ' 页，共 ' + total + ' 个账号</span>'
+                + '<button type="button" class="tn-btn" data-page="' + (current + 1) + '"'
+                + (current >= pages ? ' disabled' : '') + '>下一页</button>';
+        }
+
+        function load(nextPage) {
+            if (busy) return;
+            busy = true;
+            page = nextPage || 1;
+            feedback('正在加载…');
+            $.ajax({
+                url: '/sysUser/list',
+                type: 'post',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify({
+                    pageNo: page,
+                    pageSize: size,
+                    keyword: document.getElementById('user-keyword').value.trim(),
+                    status: document.getElementById('user-status').value === ''
+                        ? null : Number(document.getElementById('user-status').value)
+                })
+            }).done(function (res) {
+                if (!res || res.success !== true) {
+                    feedback((res && res.msg) || '加载失败，请重试', 'error');
+                    return;
+                }
+                renderTable(res.data.data);
+                renderPager(res.data.pageNo, res.data.total);
+                feedback('共 ' + res.data.total + ' 个账号');
+            }).fail(function () {
+                feedback('加载失败，请确认后台服务与数据库连接正常', 'error');
+            }).always(function () { busy = false; });
+        }
+
+        function renderDetail(data) {
+            var user = data.user;
+            var stars = (data.stars || []).length
+                ? '<ul class="tn-simple-list">' + data.stars.map(function (item) {
+                    return '<li>' + escapeText(item.name) + ' <span class="tn-muted">' + escapeText(item.author) + '</span></li>';
+                }).join('') + '</ul>'
+                : '<p class="tn-empty">暂无收藏</p>';
+            var his = (data.his || []).length
+                ? '<ul class="tn-simple-list">' + data.his.map(function (item) {
+                    return '<li>' + escapeText(item.novelName)
+                        + ' <span class="tn-muted">' + escapeText(item.chapterName) + '</span></li>';
+                }).join('') + '</ul>'
+                : '<p class="tn-empty">暂无阅读历史</p>';
+            document.getElementById('user-detail-body').innerHTML =
+                '<dl class="tn-detail-meta">'
+                + '<div><dt>账号</dt><dd>' + escapeText(user.userName) + '</dd></div>'
+                + '<div><dt>昵称</dt><dd>' + escapeText(user.viewName) + '</dd></div>'
+                + '<div><dt>状态</dt><dd>' + (user.status === 1 ? '正常' : '已禁用') + '</dd></div>'
+                + '<div><dt>注册时间</dt><dd>' + formatTime(user.createTime) + '</dd></div>'
+                + '</dl>'
+                + '<h3>收藏（' + (data.stars || []).length + '）</h3>' + stars
+                + '<h3>阅读历史（' + (data.his || []).length + '）</h3>' + his;
+        }
+
+        function openDetail(userId) {
+            post('/sysUser/detail', { userId: userId }).done(function (res) {
+                if (!res || res.success !== true) {
+                    layer.msg((res && res.msg) || '加载详情失败');
+                    return;
+                }
+                renderDetail(res.data);
+                document.getElementById('user-detail').showModal();
+            }).fail(function () { layer.msg('加载详情失败'); });
+        }
+
+        function resetPassword(userId) {
+            layer.prompt({
+                title: '重置密码（留空则随机生成）',
+                formType: 0,
+                maxlength: 32
+            }, function (value, index) {
+                layer.close(index);
+                post('/sysUser/resetPassword', { userId: userId, password: value || '' }).done(function (res) {
+                    if (!res || res.success !== true) {
+                        layer.msg((res && res.msg) || '重置失败');
+                        return;
+                    }
+                    layer.alert('新密码：' + escapeText(res.data.password), { title: '重置成功' });
+                }).fail(function () { layer.msg('重置失败'); });
+            });
+        }
+
+        function removeUser(userId) {
+            layer.confirm('注销后该账号无法登录，收藏与阅读记录会保留。确认注销？', {
+                icon: 3,
+                title: '注销账号'
+            }, function (index) {
+                layer.close(index);
+                post('/sysUser/remove', { userId: userId }).done(function (res) {
+                    if (!res || res.success !== true) {
+                        layer.msg((res && res.msg) || '注销失败');
+                        return;
+                    }
+                    layer.msg(res.msg || '已注销');
+                    load(page);
+                }).fail(function () { layer.msg('注销失败'); });
+            });
+        }
+
+        document.getElementById('user-search').addEventListener('submit', function (event) {
+            event.preventDefault();
+            load(1);
+        });
+        document.getElementById('user-reset').addEventListener('click', function () {
+            document.getElementById('user-keyword').value = '';
+            document.getElementById('user-status').value = '';
+            load(1);
+        });
+        document.getElementById('user-table').addEventListener('click', function (event) {
+            var button = event.target.closest('[data-action]');
+            if (!button) return;
+            var userId = button.dataset.user;
+            var action = button.dataset.action;
+            if (action === 'detail') return openDetail(userId);
+            if (action === 'password') return resetPassword(userId);
+            if (action === 'remove') return removeUser(userId);
+            post('/sysUser/updateStatus', { userId: userId, status: action === 'enable' ? 1 : 0 })
+                .done(function (res) {
+                    if (!res || res.success !== true) {
+                        layer.msg((res && res.msg) || '操作失败');
+                        return;
+                    }
+                    layer.msg(res.msg || '操作成功');
+                    load(page);
+                }).fail(function () { layer.msg('操作失败'); });
+        });
+        document.getElementById('user-pager').addEventListener('click', function (event) {
+            var button = event.target.closest('[data-page]');
+            if (!button || button.disabled) return;
+            load(Number(button.dataset.page));
+        });
+        document.getElementById('user-detail-close').addEventListener('click', function () {
+            document.getElementById('user-detail').close();
+        });
+
+        load(1);
+    });
+</script>
+</body>
+</html>

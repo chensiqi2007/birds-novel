@@ -1,62 +1,26 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <head th:replace="mobile/common/header :: common_header(
+    <th:block th:replace="~{mobile/common/header :: common_header(
     title=${'用户_' + webSiteName},
-    keywords=${'用户,' + webSiteKeywords},
-    description=${'用户,'+webSiteDescription})">
-    </head>
-    <style>
-        .img-box-title{
-            background-color:  rgba(0,0,0,0);
-            margin-bottom: 40px;
-        }
-        .weui-avatar, .weui-avatar-circle {
-            width: 90px;
-            height: 90px;
-            position: relative;
-        }
-        .weui-avatar-circle img{
-            height: 90px;
-            width: 90px;
-        }
-        .title-username{
-            text-align: center;
-        }
-        .title-username p{
-            font-size: 24px;
-            color: #5f646e;
-        }
-        .weui-cells{
-            margin-top: 0;
-
-        }
-        .btns{
-            margin-top: 180px;
-            padding: 10px 80px;
-        }
-    </style>
+    keywords=${'用户,' + webSiteKeyWords},
+    description=${'用户,'+webSiteDescription})}"></th:block>
+    <script defer th:src="@{/static/reader/appearance.js}"></script>
 </head>
-<body>
-<div>
-    <div class="img-box">
-        <div class="img-box-title" >
-            <div class="weui-avatar-circle">
-                <img src="/static/mobile/img/dog.jpg">
-                <span class="weui-icon-success weui-icon-safe-warn"></span>
-            </div>
-            <div class="title-username">
-                <p th:text="${user.viewName}"></p>
-            </div>
-
-        </div>
-        <img src="/static/mobile/img/bg.jpg">
+<body class="tn-ios tn-we">
+<main class="tn-page tn-account">
+    <header class="tn-page-heading"><p class="tn-kicker" th:text="${webSiteName}">Time Novel</p><h1>我的</h1></header>
+    <div class="tn-profile-identity">
+        <img class="tn-profile-cover" th:src="@{/static/mobile/img/bg.jpg}" alt="">
+        <img class="tn-profile-avatar" th:src="@{/static/mobile/img/dog.jpg}" alt="" width="64" height="64">
+        <p class="tn-profile-name" th:text="${isLogin and not #strings.isEmpty(user.viewName) ? user.viewName : '访客'}">访客</p>
+        <button type="button" class="tn-profile-settings" data-reader-appearance aria-haspopup="dialog" aria-label="设置" title="阅读外观设置">
+            <span class="icon icon-38" aria-hidden="true"></span>
+        </button>
     </div>
 
 
-    <div class="weui-cells">
+    <div class="weui-cells tn-profile-links">
         <a class="weui-cell weui-cell_access" href="javascript:;">
             <div class="weui-cell__hd"><div class="icon icon-91" style="width:20px;margin-right:5px;display:block"></div></div>
             <div class="weui-cell__bd">
@@ -71,23 +35,19 @@
         </a>
     </div>
 
-    <div>
-        <div class="btns" >
-            <a href="javascript:;" th:style="'display: ' + ${isLogin == true ? 'none' : 'block'}" id="loginBtn" class="weui-btn weui-btn_primary" onclick="login()">登录</a>
-            <a href="javascript:;" th:style="'display: ' + ${isLogin == true ? 'block' : 'none'}" id="logOutBtn" class="weui-btn weui-btn_primary" onclick="loginOut()">注销</a>
-
-        </div>
+    <div class="tn-account-actions">
+        <button type="button" th:hidden="${isLogin}" id="loginBtn" class="weui-btn weui-btn_primary" onclick="login()">登录</button>
+        <button type="button" th:hidden="${!isLogin}" id="logOutBtn" class="weui-btn weui-btn_default" onclick="loginOut()">退出登录</button>
     </div>
 
 
-</div>
+</main>
 
 <div th:replace="mobile/common/login::login(true)"></div>
-<div th:replace="mobile/common/footer::tabbar(2)"></div>
+<div th:replace="mobile/common/footer::tabbar(3)"></div>
 <div th:replace="mobile/common/footer::copyright"></div>
 
-<script th:inline="javascript">
-    var isLogin = [[${isLogin}]];
+<script>
     function login() {
         $('#tb').hide();
         $("#loginView").popup();
@@ -95,16 +55,16 @@
     function loginPopClose() {
         $('#tb').show()
     }
+    function updateProfile(signedIn, userInfo) {
+        $('.tn-profile-name').text(signedIn && userInfo && userInfo.viewName || '访客');
+        document.getElementById('loginBtn').hidden = signedIn;
+        document.getElementById('logOutBtn').hidden = !signedIn;
+    }
     function loginSuccess(userInfo) {
-        isLogin = true;
-        $('.title-username p').text(userInfo.viewName)
-        $("#loginBtn").hide();
-        $("#logOutBtn").show();
+        updateProfile(true, userInfo);
     }
     function registerSuccess(userInfo) {
-        $('.title-username p').text(userInfo.viewName)
-        $("#loginBtn").hide();
-        $("#logOutBtn").show();
+        updateProfile(true, userInfo);
     }
     function loginOut() {
         $.ajax({
@@ -115,11 +75,8 @@
             contentType: 'application/json',
             success: function (res) {
                 if(res!=undefined && res.success == true){
-                    isLogin = false;
-                    $('.title-username p').text('')
+                    updateProfile(false);
                     $.toastFast("注销成功");
-                    $("#logOutBtn").hide();
-                    $("#loginBtn").show();
                 }else{
                     $.toastFast("注销失败");
                 }

@@ -9,15 +9,15 @@
     <div th:fragment="search">
         <div id="searchView" class='weui-popup__container'>
             <div class="weui-popup__overlay"></div>
-            <div class="weui-popup__modal" style="background-color: white">
+            <div class="weui-popup__modal">
                 <div class="weui-header bg-white">
                     <div class="weui-header-left"> <a class="icon icon-109 f-green" onclick="searchBack()">返回</a>  </div>
                     <h1 class="weui-header-title f-black" >搜书</h1>
                 </div>
-                <div class="weui-search-bar" style="background-color: white">
-                    <input type="search" class="search-input" id='searchInputInner' placeholder='书名'/>
-                    <button id="searchBtn"  class="weui-btn weui-btn_mini weui-btn_primary" onclick="searchBtnClickInner()"><i class="icon icon-4" ></i></button>
-                </div>
+                <form class="weui-search-bar tn-search" role="search" onsubmit="searchBtnClickInner(); return false;">
+                    <input type="search" class="search-input" id="searchInputInner" placeholder="搜索书名" aria-label="书名"/>
+                    <button type="submit" class="weui-btn weui-btn_mini weui-btn_primary" aria-label="搜索"><i class="icon icon-4" aria-hidden="true"></i></button>
+                </form>
                 <div>
                     <div class="weui-cells" id="searchList">
                         <div class="weui-panel__bd" id="searchListView">
@@ -57,6 +57,12 @@
         <script>
             var pagesize = 5; //每页显示数
             var showPage = 5; //每页显示页码数
+            function stripSummary(text) {
+                if (!text) {
+                    return '';
+                }
+                return String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            }
             function searchBtnClickInner() {
                 startSearch(1)
             }
@@ -84,6 +90,12 @@
                             var searchData = res.data;
                             let searchTotal = searchData.total;
                             var novelInfos =  searchData.data;
+                            novelInfos.forEach(function (item) {
+                                item.intro = stripSummary(item.intro);
+                                if (!item.image) {
+                                    item.image = '/static/mobile/img/default.jpg';
+                                }
+                            });
                             var comtpl = $.t7.compile($('#searchListViewTpl').html());
                             $('#searchListView').html(comtpl({"novelInfos":novelInfos}));
                             pagerCreate(searchTotal,pageNo);
@@ -101,6 +113,11 @@
             function pagerCreate(searchTotal,pageNo) {
                 //总页数
                 var totalPage = Math.ceil(searchTotal / pagesize);
+                if (!totalPage) {
+                    $('#searchListView').text('没有找到相关书籍');
+                    $('#pager').empty();
+                    return;
+                }
                 //分页开始页码
                 var beginPageNum = (Math.ceil(pageNo / showPage) - 1) * showPage + 1;
                 //分页结束页码
